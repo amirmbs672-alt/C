@@ -17,8 +17,7 @@ jobs:
       - uses: android-actions/setup-android@v3
         with:
           accept-android-sdk-licenses: true
-      - name: Install Android platform
-        run: sdkmanager "platforms;android-35"
+          packages: 'platforms;android-35'
       - name: Install Android build tools
         run: sdkmanager "build-tools;35.0.0" "platform-tools"
       - uses: gradle/gradle-build-action@v3
