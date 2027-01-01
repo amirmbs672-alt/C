@@ -120,7 +120,7 @@ private class GameView(ctx: Context) : View(ctx) {
     private fun makeStages():List<Stage> {
         val raw = listOf(
             "بابا|بابا،باب،با",
-            "دوست|دوست،سود،دست",
+            "آباد|آباد،باد،آب",
             "مادر|مادر،مار،دار",
             "کتاب|کتاب،تاب،بات",
             "باران|باران،بار،ران",
