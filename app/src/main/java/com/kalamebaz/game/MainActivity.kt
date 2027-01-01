@@ -22,7 +22,8 @@ private class GameView(ctx: Context) : View(ctx) {
     private val prefs = ctx.getSharedPreferences("kalamebaz_v4", Context.MODE_PRIVATE)
     private var level = prefs.getInt("level", 0).coerceIn(0, 49)
     private var coins = prefs.getInt("coins", 100)
-    private var found = mutableSetOf<String>()
+    private var found = prefs.getStringSet("found_$level", emptySet())?.toMutableSet() ?: mutableSetOf()
+    private var finished = prefs.getBoolean("finished", false)
     private var selected = mutableListOf<Int>()
     private var toast = ""
     private var toastUntil = 0L
@@ -42,6 +43,12 @@ private class GameView(ctx: Context) : View(ctx) {
         c.drawColor(bg[0])
         val grad=LinearGradient(0f,0f,w,h,bg[0],bg[1],Shader.TileMode.CLAMP)
         c.drawRect(0f,0f,w,h,Paint().apply{shader=grad})
+        if(finished) {
+            c.drawText("کلمه‌باز",w/2,h*0.30f,p(Color.WHITE,34f,true))
+            c.drawText("تبریک! هر ۵۰ مرحله را تمام کردی",w/2,h*0.44f,p(Color.rgb(255,205,95),22f,true))
+            c.drawText("برای شروع دوباره صفحه را لمس کن",w/2,h*0.54f,p(Color.rgb(190,205,230),17f))
+            return
+        }
         val s=stages[level]
         c.drawText("کلمه‌باز",w/2,58f,p(Color.WHITE,30f,true))
         c.drawText("مرحله ${level+1} از ۵۰  •  ${s.rank}",w/2,96f,p(Color.rgb(177,196,235),16f,true))
@@ -55,10 +62,10 @@ private class GameView(ctx: Context) : View(ctx) {
             round(c,x,y,cellW-8f,48f,12f,if(found.contains(a)) Color.rgb(31,116,96) else Color.argb(75,255,255,255))
             c.drawText(if(found.contains(a)) a else "• • •",x+(cellW-8f)/2,y+31f,p(Color.WHITE,21f,true))
         }
-        val wheelY=h-280f
+        val wheelY=h-295f
         c.drawText("حروف را انتخاب کن",w/2,wheelY-34f,p(Color.rgb(185,202,235),16f))
         val chars=s.tiles.toList()
-        val radius=min(w*0.30f,115f)
+        val radius=min(w*0.26f,95f)
         val cx=w/2; val cy=wheelY+70f
         chars.forEachIndexed { i,ch ->
             val angle=(-PI/2 + 2*PI*i/chars.size).toFloat()
@@ -85,8 +92,11 @@ private class GameView(ctx: Context) : View(ctx) {
     override fun onTouchEvent(e:MotionEvent):Boolean {
         if(e.action!=MotionEvent.ACTION_UP) return true
         val x=e.x; val y=e.y; val w=width.toFloat(); val h=height.toFloat()
+        if(finished) {
+            level=0; found.clear(); finished=false; save(); invalidate(); return true
+        }
         val s=stages[level]; val chars=s.tiles.toList()
-        val cy=h-210f; val radius=min(w*0.30f,115f)
+        val cy=h-225f; val radius=min(w*0.26f,95f)
         chars.forEachIndexed { i,ch ->
             val angle=(-PI/2 + 2*PI*i/chars.size).toFloat()
             val bx=w/2+cos(angle)*radius; val by=cy+sin(angle)*radius
@@ -103,7 +113,7 @@ private class GameView(ctx: Context) : View(ctx) {
                         val next=s.answers.firstOrNull{!found.contains(it)}
                         if(next!=null) {
                             found.add(next); coins-=25
-                            if(found.containsAll(s.answers)) { coins+=20; if(level<49) level++; found.clear(); toast="آفرین! مرحله کامل شد" }
+                            if(found.containsAll(s.answers)) { coins+=20; if(level<49) { level++; toast="آفرین! مرحله کامل شد" } else { finished=true; toast="تبریک! بازی را تمام کردی" }; found.clear() }
                             else toast="یک جواب آشکار شد"
                             save()
                         } else toast="همه جواب‌ها پیدا شده‌اند"
@@ -116,9 +126,14 @@ private class GameView(ctx: Context) : View(ctx) {
                         found.add(word); selected.clear()
                         if(found.containsAll(s.answers)) {
                             coins+=20
-                            if(level<49) level++
+                            if(level<49) {
+                                level++
+                                toast="آفرین! مرحله کامل شد"
+                            } else {
+                                finished=true
+                                toast="تبریک! بازی را تمام کردی"
+                            }
                             found.clear()
-                            toast="آفرین! مرحله کامل شد"
                         } else toast="درست بود!"
                         save()
                     } else { toast=if(word.isEmpty()) "اول حروف را انتخاب کن" else "این جواب در این مرحله نیست"; selected.clear() }
@@ -128,7 +143,7 @@ private class GameView(ctx: Context) : View(ctx) {
         }
         return true
     }
-    private fun save(){ prefs.edit().putInt("level",level).putInt("coins",coins).apply() }
+    private fun save(){ prefs.edit().putInt("level",level).putInt("coins",coins).putStringSet("found_$level",found.toSet()).putBoolean("finished",finished).apply() }
     private fun makeStages():List<Stage> {
         val raw = listOf(
             "بابا|بابا،باب،با",
