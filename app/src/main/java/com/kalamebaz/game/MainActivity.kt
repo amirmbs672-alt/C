@@ -55,7 +55,7 @@ private class GameView(ctx: Context) : View(ctx) {
             round(c,x,y,cellW-8f,48f,12f,if(found.contains(a)) Color.rgb(31,116,96) else Color.argb(75,255,255,255))
             c.drawText(if(found.contains(a)) a else "• • •",x+(cellW-8f)/2,y+31f,p(Color.WHITE,21f,true))
         }
-        val wheelY=h-245f
+        val wheelY=h-280f
         c.drawText("حروف را انتخاب کن",w/2,wheelY-34f,p(Color.rgb(185,202,235),16f))
         val chars=s.tiles.toList()
         val radius=min(w*0.30f,115f)
@@ -67,9 +67,15 @@ private class GameView(ctx: Context) : View(ctx) {
             c.drawCircle(x,y,29f,p(if(chosen) Color.rgb(255,177,66) else Color.rgb(64,94,155)))
             c.drawText(ch.toString(),x,y+9f,p(Color.WHITE,25f,true))
         }
-        round(c,20f,h-91f,w-40f,52f,16f,Color.rgb(44,133,112))
-        c.drawText(if(selected.isEmpty()) "حروف را لمس کن و جواب بساز" else selected.joinToString(""){chars[it].toString()},w/2,h-58f,p(Color.WHITE,20f,true))
-        c.drawText("راهنما  •  پاک‌کردن  •  بررسی",w/2,h-18f,p(Color.rgb(190,205,230),13f))
+        round(c,24f,h-116f,w-48f,30f,12f,Color.argb(65,255,255,255))
+        c.drawText(if(selected.isEmpty()) "حروف را انتخاب کن" else selected.joinToString(""){chars[it].toString()},w/2,h-95f,p(Color.WHITE,18f,true))
+        val bw=(w-48f)/3f
+        round(c,16f,h-76f,bw-6f,52f,14f,Color.rgb(55,83,132))
+        round(c,24f+bw,h-76f,bw-6f,52f,14f,Color.rgb(92,76,125))
+        round(c,32f+2*bw,h-76f,bw-6f,52f,14f,Color.rgb(44,133,112))
+        c.drawText("راهنما",16f+(bw-6f)/2f,h-44f,p(Color.WHITE,15f,true))
+        c.drawText("پاک‌کردن",24f+bw+(bw-6f)/2f,h-44f,p(Color.WHITE,15f,true))
+        c.drawText("بررسی",32f+2*bw+(bw-6f)/2f,h-44f,p(Color.WHITE,15f,true))
         if(toast.isNotEmpty() && System.currentTimeMillis()<toastUntil) {
             round(c,32f,h/2-30f,w-64f,60f,18f,Color.rgb(25,35,58))
             c.drawText(toast,w/2,h/2+7f,p(Color.WHITE,18f,true))
@@ -80,7 +86,7 @@ private class GameView(ctx: Context) : View(ctx) {
         if(e.action!=MotionEvent.ACTION_UP) return true
         val x=e.x; val y=e.y; val w=width.toFloat(); val h=height.toFloat()
         val s=stages[level]; val chars=s.tiles.toList()
-        val cy=h-175f; val radius=min(w*0.30f,115f)
+        val cy=h-210f; val radius=min(w*0.30f,115f)
         chars.forEachIndexed { i,ch ->
             val angle=(-PI/2 + 2*PI*i/chars.size).toFloat()
             val bx=w/2+cos(angle)*radius; val by=cy+sin(angle)*radius
@@ -89,30 +95,36 @@ private class GameView(ctx: Context) : View(ctx) {
                 invalidate(); return true
             }
         }
-        if(y>h-95f && y<h-30f) {
-            val word=selected.joinToString(""){chars[it].toString()}
-            if(word in s.answers && !found.contains(word)) {
-                found.add(word); selected.clear()
-                if(found.containsAll(s.answers)) {
-                    coins+=20
-                    if(level<49) level++
-                    found.clear()
-                    toast="آفرین! مرحله کامل شد"
-                } else toast="درست بود!"
-                save()
-            } else { toast=if(word.isEmpty()) "اول حروف را انتخاب کن" else "این جواب در این مرحله نیست"; selected.clear() }
-            toastUntil=System.currentTimeMillis()+1400; invalidate(); return true
-        }
-        // Bottom helper strip: clear on left, hint in center/right.
-        if(y>h-30f) {
-            selected.clear()
-            if(x>w*0.60f) {
-                if(coins>=25) {
-                    val next=s.answers.firstOrNull{!found.contains(it)}
-                    if(next!=null) { found.add(next); coins-=25; toast="یک جواب آشکار شد"; save() }
-                } else toast="سکه کافی نیست"
+        if(y>h-82f) {
+            val bw=(w-48f)/3f
+            when {
+                x<16f+bw -> {
+                    if(coins>=25) {
+                        val next=s.answers.firstOrNull{!found.contains(it)}
+                        if(next!=null) {
+                            found.add(next); coins-=25
+                            if(found.containsAll(s.answers)) { coins+=20; if(level<49) level++; found.clear(); toast="آفرین! مرحله کامل شد" }
+                            else toast="یک جواب آشکار شد"
+                            save()
+                        } else toast="همه جواب‌ها پیدا شده‌اند"
+                    } else toast="سکه کافی نیست"
+                }
+                x<24f+2*bw -> { selected.clear(); toast="حروف پاک شدند" }
+                else -> {
+                    val word=selected.joinToString(""){chars[it].toString()}
+                    if(word in s.answers && !found.contains(word)) {
+                        found.add(word); selected.clear()
+                        if(found.containsAll(s.answers)) {
+                            coins+=20
+                            if(level<49) level++
+                            found.clear()
+                            toast="آفرین! مرحله کامل شد"
+                        } else toast="درست بود!"
+                        save()
+                    } else { toast=if(word.isEmpty()) "اول حروف را انتخاب کن" else "این جواب در این مرحله نیست"; selected.clear() }
+                }
             }
-            toastUntil=System.currentTimeMillis()+1200; invalidate(); return true
+            toastUntil=System.currentTimeMillis()+1400; invalidate(); return true
         }
         return true
     }
